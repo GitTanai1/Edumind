@@ -9,9 +9,7 @@ export default defineConfig({
   ],
   server: {
     proxy: {
-      '/auth': 'http://localhost:8000',
-      '/documents': 'http://localhost:8000',
-      '/qa': 'http://localhost:8000',
+      '/api': 'http://localhost:8000',
     }
   }
 })

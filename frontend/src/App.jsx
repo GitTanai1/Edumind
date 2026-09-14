@@ -1,35 +1,8 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider, useAuth } from './context/AuthContext'
-import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
-import Upload from './pages/Upload'
-import Chat from './pages/Chat'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { SignedIn, SignedOut } from '@clerk/clerk-react';
+import { ThemeProvider } from './context/ThemeContext';
+import Shell from './components/layout/Shell';
+import Landing from './pages/Landing'; import Dashboard from './pages/Dashboard'; import Learn from './pages/Learn'; import Courses from './pages/Courses'; import CourseDetail from './pages/CourseDetail'; import LessonView from './pages/LessonView'; import Roadmaps from './pages/Roadmaps'; import KnowledgeGraphPage from './pages/KnowledgeGraphPage'; import Practice from './pages/Practice'; import Analytics from './pages/Analytics'; import Planner from './pages/Planner'; import Library from './pages/Library'; import Profile from './pages/Profile'; import Settings from './pages/Settings';
 
-function PrivateRoute({ children }) {
-  const { isLoggedIn } = useAuth()
-  return isLoggedIn ? children : <Navigate to="/login" />
-}
-
-function App() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/dashboard" element={
-            <PrivateRoute><Dashboard /></PrivateRoute>
-          } />
-          <Route path="/upload" element={
-            <PrivateRoute><Upload /></PrivateRoute>
-          } />
-          <Route path="/chat/:documentId" element={
-            <PrivateRoute><Chat /></PrivateRoute>
-          } />
-          <Route path="*" element={<Navigate to="/login" />} />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
-  )
-}
-
-export default App
+function Protected({ children }) { return <><SignedIn><Shell>{children}</Shell></SignedIn><SignedOut><Navigate to="/explore" replace/></SignedOut></>; }
+export default function App() { return <ThemeProvider><BrowserRouter><Routes><Route path="/explore" element={<Landing/>}/><Route path="/welcome" element={<Landing/>}/><Route path="/" element={<Protected><Landing/></Protected>}/><Route path="/dashboard" element={<Protected><Dashboard/></Protected>}/><Route path="/learn" element={<Protected><Learn/></Protected>}/><Route path="/courses" element={<Protected><Courses/></Protected>}/><Route path="/courses/:courseId" element={<Protected><CourseDetail/></Protected>}/><Route path="/courses/:courseId/lessons/:lessonId" element={<Protected><LessonView/></Protected>}/><Route path="/roadmaps" element={<Protected><Roadmaps/></Protected>}/><Route path="/knowledge-graph" element={<Protected><KnowledgeGraphPage/></Protected>}/><Route path="/practice" element={<Protected><Practice/></Protected>}/><Route path="/analytics" element={<Protected><Analytics/></Protected>}/><Route path="/planner" element={<Protected><Planner/></Protected>}/><Route path="/library" element={<Protected><Library/></Protected>}/><Route path="/profile" element={<Protected><Profile/></Protected>}/><Route path="/settings" element={<Protected><Settings/></Protected>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes></BrowserRouter></ThemeProvider>; }
