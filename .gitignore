@@ -4,6 +4,10 @@ backend/__pycache__/
 backend/**/__pycache__/
 backend/*.pyc
 backend/.env
+frontend/.env
+backend/.venv/
+backend/data/
+backend/*.db
 backend/chroma_store/
 backend/uploads/
 
