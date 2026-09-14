@@ -1,114 +1,24 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { getDocuments, deleteDocument } from '../api'
-import { useAuth } from '../context/AuthContext'
+import { useUser } from '@clerk/clerk-react';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, Compass, GraduationCap, Plus, Repeat } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import * as api from '../api';
+
+const greeting = () => { const hour = new Date().getHours(); return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'; };
+function Skeleton({ className = '' }) { return <div className={`skeleton rounded-xl ${className}`}/>; }
+function Empty({ title, description, action, onClick }) { return <div className="dashboard-empty"><div className="empty-mark"><Compass size={20}/></div><h3>{title}</h3><p>{description}</p>{action && <button className="btn-pill-primary text-xs" onClick={onClick}>{action}<ArrowRight size={14}/></button>}</div>; }
 
 export default function Dashboard() {
-  const [documents, setDocuments] = useState([])
-  const [loading, setLoading] = useState(true)
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-
-  useEffect(() => {
-    fetchDocuments()
-  }, [])
-
-  const fetchDocuments = async () => {
-    try {
-      const res = await getDocuments()
-      setDocuments(res.data)
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleDelete = async (id) => {
-    try {
-      await deleteDocument(id)
-      setDocuments(documents.filter(doc => doc.id !== id))
-    } catch (err) {
-      console.error(err)
-    }
-  }
-
-  const handleLogout = () => {
-    logout()
-    navigate('/login')
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-950 text-white">
-      <nav className="bg-gray-900 border-b border-gray-800 px-6 py-4 flex justify-between items-center">
-        <h1 className="text-xl font-bold text-blue-400">EduMind</h1>
-        <div className="flex items-center gap-4">
-          <span className="text-gray-400 text-sm">{user?.email}</span>
-          <button
-            onClick={handleLogout}
-            className="text-gray-400 hover:text-white text-sm"
-          >
-            Logout
-          </button>
-        </div>
-      </nav>
-
-      <div className="max-w-4xl mx-auto px-6 py-8">
-        <div className="flex justify-between items-center mb-8">
-          <h2 className="text-2xl font-bold">My Documents</h2>
-          <button
-            onClick={() => navigate('/upload')}
-            className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-          >
-            + Upload PDF
-          </button>
-        </div>
-
-        {loading ? (
-          <p className="text-gray-400">Loading...</p>
-        ) : documents.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-gray-400 text-lg mb-4">No documents yet</p>
-            <button
-              onClick={() => navigate('/upload')}
-              className="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-semibold transition-colors"
-            >
-              Upload your first PDF
-            </button>
-          </div>
-        ) : (
-          <div className="grid gap-4">
-            {documents.map(doc => (
-              <div
-                key={doc.id}
-                className="bg-gray-900 border border-gray-800 rounded-xl p-6 flex justify-between items-center"
-              >
-                <div>
-                  <h3 className="font-semibold text-lg">{doc.filename}</h3>
-                  <p className="text-gray-400 text-sm mt-1">
-                    {doc.subject && `Subject: ${doc.subject} · `}
-                    {doc.total_chunks} chunks · {new Date(doc.created_at).toLocaleDateString()}
-                  </p>
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => navigate(`/chat/${doc.id}`)}
-                    className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-                  >
-                    Chat
-                  </button>
-                  <button
-                    onClick={() => handleDelete(doc.id)}
-                    className="bg-red-600/20 hover:bg-red-600/40 text-red-400 px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  )
+  const { user } = useUser(); const navigate = useNavigate(); const firstName = user?.firstName || user?.fullName?.split(' ')[0] || 'there';
+  const courses = useQuery({ queryKey: ['courses'], queryFn: () => api.getCourses().then(result => result.data), retry: 1 });
+  const roadmaps = useQuery({ queryKey: ['roadmaps'], queryFn: () => api.getRoadmaps().then(result => result.data), retry: 1 });
+  const progress = useQuery({ queryKey: ['progress'], queryFn: () => api.getProgress().then(result => result.data), retry: 1 });
+  const due = useQuery({ queryKey: ['due'], queryFn: () => api.dueCards().then(result => result.data), retry: 1 });
+  const courseList = Array.isArray(courses.data) ? courses.data : []; const roadmapList = Array.isArray(roadmaps.data) ? roadmaps.data : [];
+  const stats = [{ label: 'Courses in progress', value: courseList.length }, { label: 'Roadmaps', value: roadmapList.length }, { label: 'Lessons completed', value: progress.data?.lessons_completed ?? 0 }, { label: 'Reviews due', value: due.data?.length ?? 0 }];
+  return <div className="dashboard space-y-8"><header className="dashboard-header dashboard-header-rich"><div><p className="eyebrow">Your learning space</p><h1 className="h1-title">{greeting()}, {firstName}.</h1><p>Choose one meaningful next step and keep your momentum.</p><div className="dashboard-actions"><button className="btn-pill-secondary" onClick={() => navigate('/practice')}><Repeat size={15}/>Review</button><button className="btn-pill-primary" onClick={() => navigate('/learn')}><Plus size={15}/>Learn something new</button></div></div><img className="dashboard-study-image" src="/images/dashboard-study-home.png" alt="Student studying with a notebook in a calm library"/></header>
+    <section className="dashboard-stats" aria-label="Learning overview">{courses.isLoading || roadmaps.isLoading ? Array.from({ length: 4 }).map((_, index) => <Skeleton className="h-[104px]" key={index}/>) : stats.map(stat => <div className="stat-card" key={stat.label}><b>{stat.value}</b><span>{stat.label}</span></div>)}</section>
+    {courses.isError || roadmaps.isError ? <section className="reference-card p-6 text-center"><h2 className="text-xl">We couldn't load your learning dashboard.</h2><p className="text-sm text-[var(--text-secondary)] mt-2">Please check your connection and try again.</p><button className="btn-pill-primary text-xs mt-4" onClick={() => { courses.refetch(); roadmaps.refetch(); progress.refetch(); }}>Try again</button></section> : <><section className="dashboard-section"><div className="section-heading"><div><p className="eyebrow">Continue learning</p><h2>Courses in motion</h2></div><button className="text-link" onClick={() => navigate('/courses')}>See all <ArrowRight size={14}/></button></div>{courses.isLoading ? <div className="course-grid">{[1,2].map(item => <Skeleton className="h-[176px]" key={item}/>)}</div> : courseList.length ? <div className="course-grid">{courseList.slice(0, 2).map(course => <article className="course-card" key={course.id}><div><span className="course-meta">{course.level || 'Learning path'}</span><h3>{course.title}</h3><p>{course.description || 'A course tailored to your learning goal.'}</p></div><div className="course-card-footer"><div className="progress-track"><i style={{ width: `${course.progress_percent || 0}%` }}/></div><span>{course.progress_percent || 0}% complete</span><button className="btn-pill-primary text-xs" onClick={() => navigate(`/courses/${course.id}`)}>Continue <ArrowRight size={13}/></button></div></article>)}</div> : <Empty title="No courses yet" description="Create a learning path and your active courses will live here." action="Create a roadmap" onClick={() => navigate('/learn')}/>}</section>
+      <section className="dashboard-section"><div className="section-heading"><div><p className="eyebrow">Your roadmaps</p><h2>Paths you’ve created</h2></div><button className="text-link" onClick={() => navigate('/roadmaps')}>View roadmaps <ArrowRight size={14}/></button></div>{roadmaps.isLoading ? <Skeleton className="h-[132px]"/> : roadmapList.length ? <div className="roadmap-list">{roadmapList.slice(0, 3).map(roadmap => <button key={roadmap.id} onClick={() => navigate('/roadmaps')}><GraduationCap size={18}/><span><b>{roadmap.title}</b><small>{roadmap.modules?.length || 0} modules · {roadmap.estimated_hours || 0} hours estimated</small></span><ArrowRight size={15}/></button>)}</div> : <Empty title="No learning roadmap yet" description="Tell us what you want to learn and we’ll build a considered path." action="Build my first roadmap" onClick={() => navigate('/learn')}/>}</section></>}
+  </div>;
 }
