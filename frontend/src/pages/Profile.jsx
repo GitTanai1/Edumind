@@ -1,0 +1,21 @@
+import { useClerk, useUser } from '@clerk/clerk-react';
+import { useQuery } from '@tanstack/react-query';
+import { BookOpen, ExternalLink, Flame, GraduationCap, Layers3, Timer, UserRound } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import * as api from '../api';
+
+export default function Profile() {
+  const { user } = useUser(); const { openUserProfile } = useClerk(); const navigate = useNavigate();
+  const dashboard = useQuery({ queryKey: ['personal-dashboard'], queryFn: () => api.getPersonalDashboard().then(response => response.data) });
+  const name = user?.fullName || user?.firstName || dashboard.data?.display_name || 'Learner'; const email = user?.primaryEmailAddress?.emailAddress || '';
+  if (dashboard.isLoading) return <div className="reference-card p-8">Loading your learning profile...</div>;
+  if (dashboard.isError) return <div className="reference-card p-8"><h1 className="h1-title">Profile dashboard unavailable</h1><p className="text-sm text-[var(--text-secondary)] mt-2">Your Clerk session or backend connection needs attention.</p><button className="btn-pill-primary mt-4" onClick={() => dashboard.refetch()}>Try again</button></div>;
+  const data = dashboard.data;
+  const metrics = [{ label: 'Login streak', value: `${data.login_streak_days} days`, icon: Flame }, { label: 'Study streak', value: `${data.study_streak_days} days`, icon: Timer }, { label: 'Hours studied', value: data.hours_studied, icon: BookOpen }, { label: 'Flashcards revised', value: data.flashcards_reviewed_total, icon: Layers3 }, { label: 'Lessons completed', value: data.lessons_completed_total, icon: GraduationCap }];
+  return <div className="profile-dashboard max-w-6xl mx-auto space-y-7">
+    <section className="profile-hero"><div className="profile-identity"><div className="flex items-center gap-4"><img className="w-16 h-16 rounded-full object-cover bg-[var(--bg-surface)]" src={user?.imageUrl} alt=""/><div><p className="eyebrow">Personal learning dashboard</p><h1>{name}</h1><p>{email}</p></div></div><blockquote>“{data.quote}”</blockquote><button className="btn-pill-secondary" onClick={() => openUserProfile()}><UserRound size={14}/> Manage account <ExternalLink size={13}/></button></div><img className="profile-study-image" src="/images/profile-study-progress.png" alt="Learner planning a calm study session at a desk"/></section>
+    <section className="dashboard-stats" aria-label="Your learning statistics">{metrics.map(metric => { const Icon = metric.icon; return <article className="stat-card" key={metric.label}><Icon size={18} className="text-[var(--accent-brand)]"/><b>{metric.value}</b><span>{metric.label}</span></article>; })}</section>
+    <section className="reference-card p-6"><div className="flex justify-between items-center gap-3"><div><p className="eyebrow">My courses</p><h2 className="text-xl font-semibold">Saved learning courses</h2></div><button className="text-link" onClick={() => navigate('/courses')}>View all</button></div>{data.courses.length ? <div className="profile-course-grid mt-5">{data.courses.map(course => <button className="profile-course" onClick={() => navigate(`/courses/${course.id}`)} key={course.id}><span>{course.source_type === 'YOUTUBE_ROADMAP' ? 'YouTube roadmap course' : 'Saved course'}</span><b>{course.title}</b><small>{course.modules.length} modules · {course.progress_percent}% complete</small></button>)}</div> : <p className="text-sm text-[var(--text-secondary)] mt-4">No courses saved yet. Generate a roadmap or a YouTube course to begin.</p>}</section>
+    <section className="reference-card p-6"><div className="flex justify-between items-center gap-3"><div><p className="eyebrow">My roadmaps</p><h2 className="text-xl font-semibold">Saved learning paths</h2></div><button className="text-link" onClick={() => navigate('/roadmaps')}>View all</button></div>{data.roadmaps.length ? <div className="profile-roadmap-list mt-4">{data.roadmaps.map(roadmap => <button onClick={() => navigate('/roadmaps')} key={roadmap.id}><GraduationCap size={18}/><span><b>{roadmap.title}</b><small>{roadmap.modules.length} modules · {roadmap.estimated_hours} hours</small></span></button>)}</div> : <p className="text-sm text-[var(--text-secondary)] mt-4">Your saved roadmaps will appear here.</p>}</section>
+  </div>;
+}
